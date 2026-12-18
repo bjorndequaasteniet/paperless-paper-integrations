@@ -278,13 +278,39 @@ export async function imageSize(iiifBase, get = fetchJson) {
   return { width: info.width, height: info.height };
 }
 
+/** Does an image of `size` have the wanted shape ("portrait", "landscape" or anything else = any)? */
+export function hasShape(size, shape) {
+  if (shape === "portrait") return size.height > size.width;
+  if (shape === "landscape") return size.width > size.height;
+  return true;
+}
+
 /**
- * Picks one artwork that has an image and a title. Tries up to `maxTries` candidates.
- * settings: { collection, type, creator, mode: "random" | "daily" }, language: payload language.
+ * The shape to look for. settings.shape is "match" (the frame's own orientation), "portrait",
+ * "landscape" or "any"; `orientation` is the frame's: "portrait" or "landscape".
  */
-export async function loadArtwork(settings, language, { get = fetchJson, now = new Date(), maxTries = 4 } = {}) {
+export function wantedShape(shape, orientation) {
+  if (shape === "match") return orientation === "portrait" ? "portrait" : "landscape";
+  return shape === "portrait" || shape === "landscape" ? shape : "any";
+}
+
+/**
+ * Picks one artwork that has an image and a title, preferably in the wanted shape.
+ * settings: { collection, type, creator, mode: "random" | "daily", shape }, language: payload language,
+ * orientation: the frame's orientation ("portrait" | "landscape"), used when shape is "match".
+ * Candidates are checked in parallel batches; the shape is only known after fetching a record and
+ * its image info. If none of the checked candidates has the wanted shape, the first usable one is
+ * returned instead, so a narrow filter still shows something.
+ */
+export async function loadArtwork(
+  settings,
+  language,
+  { get = fetchJson, now = new Date(), orientation = "landscape", batchSize = 4 } = {}
+) {
   const lang = dataLanguage(language);
   const { collection = "top1000", type = "any", creator = "", mode = "random" } = settings;
+  const shape = wantedShape(settings.shape ?? "any", orientation);
+  const maxTries = shape === "any" ? 4 : 16;
   const rng =
     mode === "daily"
       ? seededRandom(`${now.toISOString().slice(0, 10)}|${collection}|${type}|${creator}`)
@@ -294,17 +320,31 @@ export async function loadArtwork(settings, language, { get = fetchJson, now = n
   const candidates = settings.objectId
     ? [`https://id.rijksmuseum.nl/${settings.objectId}`]
     : await findCandidates({ collection, type, creator, rng, get });
+
   let lastError;
-  for (const uri of candidates.slice(0, maxTries)) {
+  let fallback = null;
+  const load = async (uri) => {
     try {
       const artwork = parseArtwork(await get(recordUrl(uri)), lang);
-      if (artwork.image && artwork.title) {
-        artwork.size = await imageSize(artwork.image.iiifBase, get);
-        return artwork;
-      }
+      if (!artwork.image || !artwork.title) return null;
+      artwork.size = await imageSize(artwork.image.iiifBase, get);
+      return artwork;
     } catch (error) {
       lastError = error;
+      return null;
+    }
+  };
+
+  const pool = candidates.slice(0, maxTries);
+  for (let start = 0; start < pool.length; start += batchSize) {
+    // Results keep candidate order, so "daily" mode stays deterministic.
+    const batch = await Promise.all(pool.slice(start, start + batchSize).map(load));
+    for (const artwork of batch) {
+      if (!artwork) continue;
+      if (hasShape(artwork.size, shape)) return artwork;
+      fallback ??= artwork;
     }
   }
+  if (fallback) return fallback;
   throw lastError ?? new Error("No artwork with an image found");
 }

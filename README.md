@@ -66,8 +66,12 @@ A new integration folder `<name>/` is served at
 - `rijksmuseum/`: a work of art from the Rijksmuseum, as large as the screen allows, with a small
   two-line caption under it: the title, then maker · date · materials · size. Long lines shrink a
   little, then end in "…".
-  Settings: `collection` (Top 1000, Top 100 or everything), `type`, `creator` and `mode` (a new work on
-  every refresh, or one per day). Languages: en, nl, de (the museum's data is in nl and en).
+  Settings: `collection` (Top 1000, Top 100 or everything), `type`, `creator`, `mode` (a new work on
+  every refresh, or one per day) and `shape`: `match` (the default: portrait works on a portrait
+  frame, landscape works on a landscape frame), `portrait`, `landscape` or `any`. The shape is only known
+  after fetching a work, so up to 16 candidates are checked in parallel batches of 4. If none match
+  (e.g. a narrow `creator`), the first usable work is shown anyway. Languages: en, nl, de (the museum's
+  data is in nl and en).
   - Data: the open Rijksmuseum API at `data.rijksmuseum.nl`. It needs no API key and allows CORS, so
     everything runs in the page (`rijksmuseum/rijks.js`). The old `www.rijksmuseum.nl/api` with a key
     is shut down (HTTP 410).

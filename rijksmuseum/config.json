@@ -1,6 +1,6 @@
 {
   "name": "Rijksmuseum",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Shows a work of art from the Rijksmuseum as large as possible, with a small caption: title, maker, date, materials and size.",
   "renderPage": "./render.html",
   "language": [
@@ -13,7 +13,8 @@
     "collection": "top1000",
     "type": "painting",
     "creator": "",
-    "mode": "random"
+    "mode": "random",
+    "shape": "match"
   },
   "formSchema": {
     "type": "object",
@@ -70,6 +71,23 @@
           "One work per day"
         ],
         "default": "random"
+      },
+      "shape": {
+        "type": "string",
+        "title": "Shape of the work",
+        "enum": [
+          "match",
+          "portrait",
+          "landscape",
+          "any"
+        ],
+        "enumNames": [
+          "Same as the frame (least empty space)",
+          "Portrait only",
+          "Landscape only",
+          "Any shape"
+        ],
+        "default": "match"
       }
     }
   }

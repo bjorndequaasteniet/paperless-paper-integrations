@@ -1,7 +1,7 @@
 // Live smoke test of rijksmuseum/rijks.js against the real Rijksmuseum API.
 // Usage: node scripts/test-rijks.mjs [count]
 import assert from "node:assert/strict";
-import { loadArtwork, parseArtwork, fetchJson, recordUrl, imageUrl } from "../rijksmuseum/rijks.js";
+import { loadArtwork, parseArtwork, fetchJson, recordUrl, imageUrl, hasShape, wantedShape } from "../rijksmuseum/rijks.js";
 
 // 1. Known record: The Night Watch.
 const nightWatch = await fetchJson(recordUrl("https://id.rijksmuseum.nl/200107928"));
@@ -55,3 +55,29 @@ const a = await loadArtwork({ type: "painting", creator: "", mode: "daily" }, "e
 const b = await loadArtwork({ type: "painting", creator: "", mode: "daily" }, "en", { now: day });
 assert.equal(a.id, b.id, "daily mode must pick the same work on the same day");
 console.log("Creator filter OK:", vermeer.title, "| daily OK:", a.title);
+
+// 4. Shape filter: "match" follows the frame, and every pick has the wanted shape (or falls back).
+assert.equal(wantedShape("match", "portrait"), "portrait");
+assert.equal(wantedShape("match", "landscape"), "landscape");
+assert.equal(wantedShape("any", "portrait"), "any");
+assert.equal(hasShape({ width: 3, height: 4 }, "portrait"), true);
+assert.equal(hasShape({ width: 4, height: 3 }, "portrait"), false);
+assert.equal(hasShape({ width: 4, height: 3 }, "any"), true);
+// The Night Watch is landscape: asking for portrait falls back to it instead of failing.
+const fallback = await loadArtwork({ objectId: "200107928", shape: "portrait" }, "en");
+assert.equal(fallback.objectNumber, "SK-C-5");
+
+for (const [shape, orientation] of [["match", "portrait"], ["portrait", "landscape"], ["landscape", "landscape"]]) {
+  const wanted = wantedShape(shape, orientation);
+  let hits = 0;
+  let slowest = 0;
+  for (let i = 0; i < count; i++) {
+    const started = Date.now();
+    const art = await loadArtwork({ collection: "top1000", type: "painting", shape }, "en", { orientation });
+    slowest = Math.max(slowest, Date.now() - started);
+    if (hasShape(art.size, wanted)) hits++;
+  }
+  console.log(`shape ${shape} on a ${orientation} frame: ${hits}/${count} ${wanted}, slowest ${slowest} ms`);
+  assert.ok(hits >= count - 1, `expected (almost) all picks to be ${wanted}`);
+}
+console.log("Shape filter OK");

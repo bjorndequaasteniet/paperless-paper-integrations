@@ -98,7 +98,14 @@
       } from "./paperless.js";
       import { loadArtwork, imageUrl } from "./rijks.js";
 
-      const DEFAULTS = { color: "light", collection: "top1000", type: "painting", creator: "", mode: "random" };
+      const DEFAULTS = {
+        color: "light",
+        collection: "top1000",
+        type: "painting",
+        creator: "",
+        mode: "random",
+        shape: "match"
+      };
       const app = document.querySelector("#app");
 
       /** Sizes in px: the artwork gets everything except the padding and the caption bar. */
@@ -128,7 +135,9 @@
           const loaded = await loadLanguageJson(payload, { supported: ["en", "nl", "de"], defaultLanguage: "en" });
           messages = loaded.messages;
 
-          const art = await loadArtwork(settings, loaded.language);
+          // "Same as the frame" uses the real viewport, which follows how the frame is mounted.
+          const orientation = window.innerHeight > window.innerWidth ? "portrait" : "landscape";
+          const art = await loadArtwork(settings, loaded.language, { orientation });
           const layout = computeLayout(art.size);
 
           // Request the image at the exact on-screen size (IIIF best-fit), then wait for it.
