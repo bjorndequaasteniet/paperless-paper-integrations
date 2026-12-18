@@ -45,11 +45,15 @@ or with `--settings '{"name":"Bjorn"}'` on `render`.
 
 ## Putting it on the frame
 
-1. `npm run build`
-2. Host `dist/` on any static HTTPS host that sends `Access-Control-Allow-Origin: *` (GitHub Pages does
-   by default; Netlify and Cloudflare Pages work too).
-3. In the paperlesspaper app: add an integration plugin, then paste
-   `https://<your-host>/hello-world/config.json`.
+Every push to `main` runs `.github/workflows/pages.yml`, which validates each `config.json`, builds and
+deploys `dist/` to GitHub Pages (it sends `Access-Control-Allow-Origin: *`, which the app requires).
+
+Install URLs, to paste into the paperlesspaper app when adding an integration plugin:
+
+- Hello World: `https://bjorndequaasteniet.github.io/paperless-paper-integrations/hello-world/config.json`
+
+A new integration folder `<name>/` is served at
+`https://bjorndequaasteniet.github.io/paperless-paper-integrations/<name>/config.json`.
 
 ## Integrations
 
