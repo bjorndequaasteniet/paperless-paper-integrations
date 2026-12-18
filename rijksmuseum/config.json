@@ -1,0 +1,52 @@
+{
+  "name": "Rijksmuseum",
+  "version": "0.1.0",
+  "description": "Shows a work of art from the Rijksmuseum collection with its title, maker, date, materials and the museum's description.",
+  "renderPage": "./render.html",
+  "language": ["en", "nl", "de"],
+  "nativeSettings": {
+    "color": "light",
+    "collection": "top1000",
+    "type": "painting",
+    "creator": "",
+    "mode": "random",
+    "showDescription": true
+  },
+  "formSchema": {
+    "type": "object",
+    "properties": {
+      "collection": {
+        "type": "string",
+        "title": "Collection",
+        "enum": ["top1000", "top100", "all"],
+        "enumNames": ["Highlights (Top 1000)", "Top 100", "Whole collection"],
+        "default": "top1000"
+      },
+      "type": {
+        "type": "string",
+        "title": "Type of work",
+        "enum": ["painting", "any", "drawing", "print", "photograph"],
+        "enumNames": ["Paintings", "Everything", "Drawings", "Prints", "Photographs"],
+        "default": "painting"
+      },
+      "creator": {
+        "type": "string",
+        "title": "Only works by (optional, e.g. Johannes Vermeer)",
+        "default": "",
+        "maxLength": 80
+      },
+      "mode": {
+        "type": "string",
+        "title": "Which work",
+        "enum": ["random", "daily"],
+        "enumNames": ["A new work on every refresh", "One work per day"],
+        "default": "random"
+      },
+      "showDescription": {
+        "type": "boolean",
+        "title": "Show the museum's description",
+        "default": true
+      }
+    }
+  }
+}

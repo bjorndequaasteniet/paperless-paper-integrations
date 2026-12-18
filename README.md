@@ -35,9 +35,11 @@ $env:CHROME_BIN = "C:\Program Files\BraveSoftware\Brave-Browser\Application\brav
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Live preview at http://127.0.0.1:4300/__paperless/preview |
+| `npm run dev` / `npm run dev:rijks` | Live preview at http://127.0.0.1:4300/__paperless/preview |
 | `npm run check` | Validates `config.json` (the `color` warning is expected: the app adds its own theme picker) |
 | `npm run render` / `npm run render:portrait` | PNG as the frame would show it, dithered to Spectra 6, into `hello-world/previews/` |
+| `npm run render:rijks` | Renders a random Rijksmuseum work into `rijksmuseum/previews/random.png` |
+| `npm run test:rijks` | Live smoke test of the Rijksmuseum data layer against the real API |
 | `npm run build` | Copies each integration plus `paperless.js`, `paperless.css` and the fonts into `dist/<name>/` |
 
 Override settings locally through the query string, e.g. `render.html?name=Bjorn&color=red-light`,
@@ -51,6 +53,7 @@ deploys `dist/` to GitHub Pages (it sends `Access-Control-Allow-Origin: *`, whic
 Install URLs, to paste into the paperlesspaper app when adding an integration plugin:
 
 - Hello World: `https://bjorndequaasteniet.github.io/paperless-paper-integrations/hello-world/config.json`
+- Rijksmuseum: `https://bjorndequaasteniet.github.io/paperless-paper-integrations/rijksmuseum/config.json`
 
 A new integration folder `<name>/` is served at
 `https://bjorndequaasteniet.github.io/paperless-paper-integrations/<name>/config.json`.
@@ -59,6 +62,17 @@ A new integration folder `<name>/` is served at
 
 - `hello-world/`: greets `name` and shows a test strip of the six inks. Settings: `name`, `showColors`.
   Languages: en, de.
+- `rijksmuseum/`: a work of art from the Rijksmuseum with title, maker, date, materials, dimensions and
+  the museum's own description. The image goes beside or above the text, whichever shows the work larger.
+  Settings: `collection` (Top 1000, Top 100 or everything), `type`, `creator`, `mode` (a new work on
+  every refresh, or one per day) and `showDescription`. Languages: en, nl, de (the museum's data is in
+  nl and en).
+  - Data: the open Rijksmuseum API at `data.rijksmuseum.nl`. It needs no API key and allows CORS, so
+    everything runs in the page (`rijksmuseum/rijks.js`). The old `www.rijksmuseum.nl/api` with a key
+    is shut down (HTTP 410).
+  - About two thirds of the Top 1000 have a museum description; across the whole collection, about
+    one in six.
+  - Pin one work for testing with `objectId`, e.g. `render.html?objectId=200107928` (The Night Watch).
 
 ## Starting a new integration
 

@@ -1,0 +1,250 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Rijksmuseum</title>
+    <!-- Artwork photos: let the dithering keep detail and colour natural. -->
+    <meta name="paperless:epd-optimize" content='{"intent":"natural"}' />
+    <link rel="stylesheet" href="./paperless.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+      }
+
+      /* --u is 1% of the short screen side (12px on the 1600x1200 OpenPaper L). */
+      .screen {
+        --u: 1vmin;
+        --gap: calc(3.5 * var(--u));
+        display: grid;
+        gap: var(--gap);
+        padding: var(--gap);
+        box-sizing: border-box;
+        width: 100%;
+        height: 100%;
+      }
+
+      .screen.side {
+        grid-template-columns: 1fr var(--info-size);
+      }
+
+      .screen.stacked {
+        grid-template-rows: 1fr var(--info-size);
+      }
+
+      .art {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 0;
+        min-height: 0;
+      }
+
+      .art img {
+        display: block;
+        outline: var(--pp-border-width) solid var(--pp-border);
+      }
+
+      .info {
+        display: flex;
+        flex-direction: column;
+        gap: calc(1.6 * var(--u));
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+      }
+
+      .title {
+        margin: 0;
+        max-height: 28%;
+        overflow: hidden;
+        font-size: calc(4.4 * var(--u));
+        font-weight: 700;
+        line-height: 1.08;
+        flex-shrink: 0;
+      }
+
+      .maker {
+        margin: 0;
+        font-size: calc(2.9 * var(--u));
+        font-weight: 600;
+        line-height: 1.2;
+      }
+
+      .facts {
+        margin: 0;
+        font-size: calc(2.1 * var(--u));
+        line-height: 1.3;
+      }
+
+      .rule {
+        width: calc(8 * var(--u));
+        height: calc(0.5 * var(--u));
+        background: var(--pp-accent);
+        flex-shrink: 0;
+      }
+
+      .description {
+        flex: 1;
+        min-height: 0;
+        margin: 0;
+        overflow: hidden;
+        font-size: calc(2.4 * var(--u));
+        line-height: 1.38;
+      }
+
+      .credit {
+        margin: auto 0 0;
+        font-size: calc(1.7 * var(--u));
+        line-height: 1.3;
+        flex-shrink: 0;
+      }
+
+      .stacked .info {
+        display: grid;
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+        grid-template-rows: auto auto auto 1fr auto;
+        column-gap: calc(4 * var(--u));
+        row-gap: calc(1.2 * var(--u));
+      }
+
+      .stacked .info > :not(.description) {
+        grid-column: 1;
+      }
+
+      .stacked .description {
+        grid-column: 2;
+        grid-row: 1 / -1;
+      }
+
+      .stacked .title {
+        max-height: calc(12 * var(--u));
+      }
+
+      .message {
+        place-self: center;
+        max-width: 70%;
+        font-size: calc(3.5 * var(--u));
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="website-has-loading-element"></div>
+
+    <main id="app" class="pp-screen screen">
+      <p class="message">Loading…</p>
+    </main>
+
+    <script type="module">
+      import {
+        waitForPayload,
+        getSettings,
+        getQuerySettings,
+        mergeSettings,
+        loadLanguageJson,
+        applyColorTheme,
+        markLoading,
+        markReady,
+        markError,
+        fitText,
+        escapeHtml
+      } from "./paperless.js";
+      import { loadArtwork, imageUrl } from "./rijks.js";
+
+      const DEFAULTS = {
+        color: "light",
+        collection: "top1000",
+        type: "painting",
+        creator: "",
+        mode: "random",
+        showDescription: true
+      };
+      const app = document.querySelector("#app");
+
+      // Query strings arrive as text: "false" must switch the description off.
+      const isOn = (value) => value !== false && value !== "false" && value !== "0";
+
+      /**
+       * Image beside the text (side) or above it (stacked): whichever shows the
+       * artwork larger. Returns the layout and the image's pixel size on screen.
+       */
+      function chooseLayout(art, showDescription) {
+        const W = window.innerWidth;
+        const H = window.innerHeight;
+        const gap = Math.round(Math.min(W, H) * 0.035);
+        const sideInfo = Math.round(W * (showDescription ? 0.34 : 0.28));
+        const stackedInfo = Math.round(H * (showDescription ? 0.3 : 0.22));
+        const fit = (boxW, boxH) => {
+          const scale = Math.min(boxW / art.width, boxH / art.height);
+          return { width: Math.floor(art.width * scale), height: Math.floor(art.height * scale) };
+        };
+        const side = fit(W - sideInfo - 3 * gap, H - 2 * gap);
+        const stacked = fit(W - 2 * gap, H - stackedInfo - 3 * gap);
+        return side.width * side.height >= stacked.width * stacked.height
+          ? { name: "side", infoSize: sideInfo, image: side }
+          : { name: "stacked", infoSize: stackedInfo, image: stacked };
+      }
+
+      function infoHtml(art, messages, showDescription) {
+        const facts = [art.date, art.materials, art.dimensions].filter(Boolean);
+        const rights = /public domain/i.test(art.image.rightsLabel) ? messages.publicDomain : art.image.rightsLabel;
+        const credit = [messages.museum, art.objectNumber, rights].filter(Boolean);
+        return `
+          <h1 class="title">${escapeHtml(art.title)}</h1>
+          <p class="maker">${escapeHtml(art.maker || messages.unknownMaker)}</p>
+          ${facts.length ? `<p class="facts">${facts.map(escapeHtml).join("<br />")}</p>` : ""}
+          <div class="rule"></div>
+          ${showDescription && art.description ? `<p class="description">${escapeHtml(art.description)}</p>` : ""}
+          <p class="credit">${credit.map(escapeHtml).join(" · ")}</p>
+        `;
+      }
+
+      async function renderPayload(payload) {
+        let messages = {};
+        try {
+          markLoading();
+          const settings = mergeSettings(DEFAULTS, getSettings(payload), getQuerySettings());
+          applyColorTheme(settings.color, { defaultTheme: DEFAULTS.color });
+          const showDescription = isOn(settings.showDescription);
+
+          const loaded = await loadLanguageJson(payload, { supported: ["en", "nl", "de"], defaultLanguage: "en" });
+          messages = loaded.messages;
+
+          const art = await loadArtwork(settings, loaded.language);
+          const layout = chooseLayout(art.size, showDescription && Boolean(art.description));
+
+          // Request the image at the exact on-screen size (IIIF best-fit), then wait for it.
+          const img = new Image(layout.image.width, layout.image.height);
+          img.alt = art.title;
+          img.src = imageUrl(art.image.iiifBase, layout.image.width, layout.image.height);
+          await img.decode();
+
+          app.className = `pp-screen screen ${layout.name}`;
+          app.style.setProperty("--info-size", `${layout.infoSize}px`);
+          app.innerHTML = `<div class="art"></div><section class="info">${infoHtml(art, messages, showDescription)}</section>`;
+          app.querySelector(".art").append(img);
+
+          await document.fonts?.ready;
+          const u = Math.min(window.innerWidth, window.innerHeight) / 100;
+          fitText(app.querySelector(".title"), { min: Math.round(2.6 * u), max: Math.round(4.4 * u), lineBreak: "balance" });
+          const description = app.querySelector(".description");
+          if (description) fitText(description, { min: Math.round(1.5 * u), max: Math.round(2.4 * u), lineBreak: true });
+          markReady();
+        } catch (error) {
+          console.error(error);
+          app.className = "pp-screen screen";
+          app.innerHTML = `<p class="message">${escapeHtml(messages.error || "Could not load an artwork")}</p>`;
+          markError(error);
+        }
+      }
+
+      const payload = await waitForPayload({ timeoutMs: 500, onUpdate: renderPayload });
+      await renderPayload(payload);
+    </script>
+  </body>
+</html>

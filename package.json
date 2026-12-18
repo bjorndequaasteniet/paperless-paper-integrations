@@ -3,9 +3,12 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "paperless dev hello-world/config.json",
-    "check": "paperless check hello-world/config.json",
+    "dev:rijks": "paperless dev rijksmuseum/config.json",
+    "check": "paperless check hello-world/config.json && paperless check rijksmuseum/config.json",
+    "test:rijks": "node scripts/test-rijks.mjs",
     "render": "paperless render hello-world/config.json --viewport 1600x1200 --language en --output hello-world/previews/landscape.png",
     "render:portrait": "paperless render hello-world/config.json --viewport 1200x1600 --orientation portrait --language en --output hello-world/previews/portrait.png",
+    "render:rijks": "paperless render rijksmuseum/config.json --viewport 1600x1200 --language en --output rijksmuseum/previews/random.png",
     "build": "node scripts/build.mjs"
   },
   "author": "",
@@ -14,5 +17,6 @@
   "devDependencies": {
     "@paperlesspaper/openintegration": "^0.2.1"
   },
-  "private": true
+  "private": true,
+  "type": "module"
 }
