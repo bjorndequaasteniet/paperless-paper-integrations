@@ -81,6 +81,19 @@
         line-height: 1.3;
       }
 
+      .facts span {
+        display: block;
+      }
+
+      /* Below the image there is little height: date · materials · size on one line. */
+      .stacked .facts span {
+        display: inline;
+      }
+
+      .stacked .facts span + span::before {
+        content: " · ";
+      }
+
       .rule {
         width: calc(8 * var(--u));
         height: calc(0.5 * var(--u));
@@ -178,7 +191,7 @@
         const H = window.innerHeight;
         const gap = Math.round(Math.min(W, H) * 0.035);
         const sideInfo = Math.round(W * (showDescription ? 0.34 : 0.28));
-        const stackedInfo = Math.round(H * (showDescription ? 0.3 : 0.22));
+        const stackedInfo = Math.round(H * (showDescription ? 0.32 : 0.24));
         const fit = (boxW, boxH) => {
           const scale = Math.min(boxW / art.width, boxH / art.height);
           return { width: Math.floor(art.width * scale), height: Math.floor(art.height * scale) };
@@ -197,7 +210,7 @@
         return `
           <h1 class="title">${escapeHtml(art.title)}</h1>
           <p class="maker">${escapeHtml(art.maker || messages.unknownMaker)}</p>
-          ${facts.length ? `<p class="facts">${facts.map(escapeHtml).join("<br />")}</p>` : ""}
+          ${facts.length ? `<p class="facts">${facts.map((f) => `<span>${escapeHtml(f)}</span>`).join("")}</p>` : ""}
           <div class="rule"></div>
           ${showDescription && art.description ? `<p class="description">${escapeHtml(art.description)}</p>` : ""}
           <p class="credit">${credit.map(escapeHtml).join(" · ")}</p>
@@ -235,14 +248,22 @@
           await Promise.all([400, 600, 700].map((w) => document.fonts.load(`${w} 16px "Paperless Open Sans"`)));
           await document.fonts.ready;
           const u = Math.min(window.innerWidth, window.innerHeight) / 100;
-          fitText(app.querySelector(".title"), { min: Math.round(2.6 * u), max: Math.round(4.4 * u), lineBreak: "balance" });
+          // The title's tight line-height (1.08) is below Open Sans' glyph height (~1.36), so the
+          // browser always reports a few px of overflow. Allow that, but far less than a line.
+          fitText(app.querySelector(".title"), {
+            min: Math.round(2.6 * u),
+            max: Math.round(4.4 * u),
+            lineBreak: "balance",
+            tolerance: Math.round(1.2 * u)
+          });
           const description = app.querySelector(".description");
           if (description) fitText(description, { min: Math.round(1.5 * u), max: Math.round(2.4 * u), lineBreak: true });
           markReady();
         } catch (error) {
           console.error(error);
           app.className = "pp-screen screen";
-          app.innerHTML = `<p class="message">${escapeHtml(messages.error || "Could not load an artwork")}</p>`;
+          const reason = error instanceof Error ? error.message : String(error);
+          app.innerHTML = `<p class="message">${escapeHtml(messages.error || "Could not load an artwork")}<br /><small>${escapeHtml(reason)}</small></p>`;
           markError(error);
         }
       }

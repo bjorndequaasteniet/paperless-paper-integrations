@@ -40,6 +40,7 @@ $env:CHROME_BIN = "C:\Program Files\BraveSoftware\Brave-Browser\Application\brav
 | `npm run render` / `npm run render:portrait` | PNG as the frame would show it, dithered to Spectra 6, into `hello-world/previews/` |
 | `npm run render:rijks` | Renders a random Rijksmuseum work into `rijksmuseum/previews/random.png` |
 | `npm run test:rijks` | Live smoke test of the Rijksmuseum data layer against the real API |
+| `node scripts/screenshot.mjs <url> <out.png> [--viewport WxH] [--slow]` | Screenshots a page like the cloud does: waits for `markReady()`, uses the real fonts. `--slow` throttles the network. Use it on `dist/` or the live URL |
 | `npm run build` | Copies each integration plus `paperless.js`, `paperless.css` and the fonts into `dist/<name>/` |
 
 Override settings locally through the query string, e.g. `render.html?name=Bjorn&color=red-light`,
