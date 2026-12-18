@@ -63,16 +63,15 @@ A new integration folder `<name>/` is served at
 
 - `hello-world/`: greets `name` and shows a test strip of the six inks. Settings: `name`, `showColors`.
   Languages: en, de.
-- `rijksmuseum/`: a work of art from the Rijksmuseum with title, maker, date, materials, dimensions and
-  the museum's own description. The image goes beside or above the text, whichever shows the work larger.
-  Settings: `collection` (Top 1000, Top 100 or everything), `type`, `creator`, `mode` (a new work on
-  every refresh, or one per day) and `showDescription`. Languages: en, nl, de (the museum's data is in
-  nl and en).
+- `rijksmuseum/`: a work of art from the Rijksmuseum, as large as the screen allows, with a small
+  two-line caption under it: the title, then maker · date · materials · size. Long lines shrink a
+  little, then end in "…".
+  Settings: `collection` (Top 1000, Top 100 or everything), `type`, `creator` and `mode` (a new work on
+  every refresh, or one per day). Languages: en, nl, de (the museum's data is in nl and en).
   - Data: the open Rijksmuseum API at `data.rijksmuseum.nl`. It needs no API key and allows CORS, so
     everything runs in the page (`rijksmuseum/rijks.js`). The old `www.rijksmuseum.nl/api` with a key
     is shut down (HTTP 410).
-  - About two thirds of the Top 1000 have a museum description; across the whole collection, about
-    one in six.
+  - `rijks.js` also parses the museum's description text, which the page doesn't show any more.
   - Pin one work for testing with `objectId`, e.g. `render.html?objectId=200107928` (The Night Watch).
 
 ## Starting a new integration
