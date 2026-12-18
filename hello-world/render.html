@@ -137,8 +137,11 @@
             <p class="rendered">${escapeHtml(messages.rendered)}: ${escapeHtml(rendered)}</p>
           `;
 
-          // Wait for the web font, then grow the greeting to fill its box.
-          await document.fonts?.ready;
+          // Load each font weight explicitly (font-display: block hides text until loaded;
+          // fonts.ready alone can resolve before new weights start loading), then grow the
+          // greeting to fill its box.
+          await Promise.all([400, 700, 800].map((w) => document.fonts.load(`${w} 16px "Paperless Open Sans"`)));
+          await document.fonts.ready;
           fitText(app.querySelector(".greeting"), { min: 24, max: 400, step: 2, lineBreak: true });
           markReady();
         } catch (error) {

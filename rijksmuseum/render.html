@@ -229,7 +229,11 @@
           app.innerHTML = `<div class="art"></div><section class="info">${infoHtml(art, messages, showDescription)}</section>`;
           app.querySelector(".art").append(img);
 
-          await document.fonts?.ready;
+          // The toolkit fonts use font-display: block (text stays invisible until loaded), and
+          // fonts.ready alone resolves before the browser has started fetching new weights.
+          // Load every weight explicitly so the screenshot never catches hidden text.
+          await Promise.all([400, 600, 700].map((w) => document.fonts.load(`${w} 16px "Paperless Open Sans"`)));
+          await document.fonts.ready;
           const u = Math.min(window.innerWidth, window.innerHeight) / 100;
           fitText(app.querySelector(".title"), { min: Math.round(2.6 * u), max: Math.round(4.4 * u), lineBreak: "balance" });
           const description = app.querySelector(".description");
