@@ -1,0 +1,155 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Hello World</title>
+    <!-- Served automatically by `paperless dev`; copied next to this file by `npm run build`. -->
+    <link rel="stylesheet" href="./paperless.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      .screen {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 3vh;
+        padding: 6vh 6vw;
+        box-sizing: border-box;
+        text-align: center;
+      }
+
+      .greeting {
+        margin: 0;
+        width: 100%;
+        height: 40vh;
+        font-weight: 800;
+        line-height: 1;
+      }
+
+      .subtitle {
+        margin: 0;
+        font-size: 4vh;
+      }
+
+      /* One block per Spectra 6 ink, so you can check the panel's colors. */
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        width: 100%;
+        height: 12vh;
+        border: var(--pp-border-width) solid var(--pp-border);
+      }
+
+      .swatches > div {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding-bottom: 0.6vh;
+        font-size: 2.2vh;
+        font-weight: 700;
+      }
+
+      .rendered {
+        font-size: 2.6vh;
+      }
+
+      @media (orientation: portrait) {
+        .swatches {
+          grid-template-columns: repeat(3, 1fr);
+          height: 18vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- The renderer waits until markReady() replaces this marker (max ~30 s). -->
+    <div id="website-has-loading-element"></div>
+
+    <main id="app" class="pp-screen screen">
+      <p>Loading...</p>
+    </main>
+
+    <script type="module">
+      import {
+        waitForPayload,
+        getSettings,
+        getQuerySettings,
+        mergeSettings,
+        loadLanguageJson,
+        applyColorTheme,
+        markLoading,
+        markReady,
+        markError,
+        fitText,
+        escapeHtml
+      } from "./paperless.js";
+
+      const DEFAULTS = { color: "light", name: "World", showColors: true };
+
+      const SWATCHES = [
+        ["black", "#000000", "#FFFFFF"],
+        ["white", "#FFFFFF", "#000000"],
+        ["red", "#FF0000", "#FFFFFF"],
+        ["yellow", "#FFFF00", "#000000"],
+        ["green", "#00FF00", "#000000"],
+        ["blue", "#0000FF", "#FFFFFF"]
+      ];
+
+      const app = document.querySelector("#app");
+
+      async function renderPayload(payload) {
+        try {
+          markLoading();
+
+          // Settings: manifest defaults < values set in the app < ?query overrides (local testing).
+          const settings = mergeSettings(DEFAULTS, getSettings(payload), getQuerySettings());
+          applyColorTheme(settings.color, { defaultTheme: DEFAULTS.color });
+          const showColors = settings.showColors !== false && settings.showColors !== "false";
+
+          const { language, messages } = await loadLanguageJson(payload, {
+            supported: ["en", "de"],
+            defaultLanguage: "en"
+          });
+
+          const rendered = new Date().toLocaleString(language, {
+            dateStyle: "medium",
+            timeStyle: "short"
+          });
+
+          app.innerHTML = `
+            <h1 class="greeting">${escapeHtml(messages.greeting)}, ${escapeHtml(settings.name)}!</h1>
+            <p class="subtitle">${escapeHtml(messages.subtitle)}</p>
+            ${
+              showColors
+                ? `<div class="swatches">${SWATCHES.map(
+                    ([label, bg, fg]) =>
+                      `<div style="background:${bg};color:${fg}">${label}</div>`
+                  ).join("")}</div>`
+                : ""
+            }
+            <p class="rendered">${escapeHtml(messages.rendered)}: ${escapeHtml(rendered)}</p>
+          `;
+
+          // Wait for the web font, then grow the greeting to fill its box.
+          await document.fonts?.ready;
+          fitText(app.querySelector(".greeting"), { min: 24, max: 400, step: 2, lineBreak: true });
+          markReady();
+        } catch (error) {
+          markError(error);
+        }
+      }
+
+      // The paperlesspaper host sends an INIT message with the payload; locally it times out
+      // after 500 ms and falls back to an empty payload, so the defaults are used.
+      const payload = await waitForPayload({ timeoutMs: 500, onUpdate: renderPayload });
+      await renderPayload(payload);
+    </script>
+  </body>
+</html>

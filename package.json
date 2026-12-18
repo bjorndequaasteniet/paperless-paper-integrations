@@ -1,0 +1,18 @@
+{
+  "name": "paperless-paper-integrations",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "paperless dev hello-world/config.json",
+    "check": "paperless check hello-world/config.json",
+    "render": "paperless render hello-world/config.json --viewport 1600x1200 --language en --output hello-world/previews/landscape.png",
+    "render:portrait": "paperless render hello-world/config.json --viewport 1200x1600 --orientation portrait --language en --output hello-world/previews/portrait.png",
+    "build": "node scripts/build.mjs"
+  },
+  "author": "",
+  "license": "ISC",
+  "description": "Custom OpenIntegrations for a paperlesspaper OpenPaper L",
+  "devDependencies": {
+    "@paperlesspaper/openintegration": "^0.2.1"
+  },
+  "private": true
+}

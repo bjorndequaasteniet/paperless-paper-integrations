@@ -1,0 +1,28 @@
+{
+  "name": "Hello World",
+  "version": "0.1.0",
+  "description": "Says hello on a paperlesspaper eInk display and shows the six Spectra 6 colors.",
+  "renderPage": "./render.html",
+  "language": ["en", "de"],
+  "nativeSettings": {
+    "color": "light",
+    "name": "World",
+    "showColors": true
+  },
+  "formSchema": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "title": "Who to greet",
+        "default": "World",
+        "maxLength": 40
+      },
+      "showColors": {
+        "type": "boolean",
+        "title": "Show color test strip",
+        "default": true
+      }
+    }
+  }
+}
